@@ -847,8 +847,8 @@ const VT_S=[
 ];
 const VT_BUB={manwol:[0,41,301,260],kneol:[287,8,322,302],geu:[593,43,307,282]}; /* 변론 장면(900x900) 안의 원본 말풍선 위치 */
 const VT_INTRO=4, VT_FLAG="vt-voted";
-/* 투표 기간: 12월 19일 0시 ~ 12월 20일 24시 (한국 시간). 바꾸려면 아래 두 날짜(와 vote_setup.sql 의 같은 날짜)를 수정하세요 */
-const VT_FROM=new Date("2026-12-19T00:00:00+09:00"), VT_TO=new Date("2026-12-21T00:00:00+09:00");
+/* 투표 기간: 12월 19일 0시 ~ 12월 22일 24시 (한국 시간). 바꾸려면 아래 두 날짜(와 vote_setup.sql 의 같은 날짜)를 수정하세요 */
+const VT_FROM=new Date("2026-12-19T00:00:00+09:00"), VT_TO=new Date("2026-12-23T00:00:00+09:00");
 const vtOpen=()=>{ const n=new Date(); return n>=VT_FROM&&n<VT_TO; };
 const VT_IMG={mini:"police_mini.webp",ill:"police_illust.webp",scene:"final_scene_clean.jpg"};
 let vt={active:false,screen:"name",name:"",cut:1,si:0,unlock:0,st:[0,0,0],view:[0,0,0],clk:[0,0,0],tm:[],poll:null,busy:false,sel:-1,rows:null,shown:[0,0,0],voted:null};
@@ -881,7 +881,7 @@ function vtGo(s){
 function vtName(b){
   b.innerHTML='<div class="vt-polwrap"><img alt="경찰" src="'+vtImg(VT_IMG.mini)+'"></div>'
    +'<div class="vt-say">안녕하세요! 저는 이번 사건을 담당하게 된 경찰입니다.</div>'
-   +'<p><b>먼저 당신의 이름을 알려주세요!</b></p><p class="sub">투표 기간 · 12월 19일 ~ 12월 20일</p>'
+   +'<p><b>먼저 당신의 이름을 알려주세요!</b></p><p class="sub">투표 기간 · 12월 19일 ~ 12월 22일</p>'
    +'<input class="vt-in" id="vtName" maxlength="12" placeholder="이름을 입력하세요" autocomplete="off" value="'+esc(vt.name)+'">'
    +'<div class="vt-err" id="vtErr">'+esc(vt.err||"")+'</div><button class="vt-btn" data-vt="name">확인</button>';
   vt.err="";
@@ -997,7 +997,7 @@ function vtDone(b){
 /* 결과 */
 function vtRes(b){
   const v=vt.voted;
-  let h='<h3>🗳️ 투표 결과</h3>'+(vt.admin&&!v?'<p class="sub">🔧 관리자 모드: 투표하지 않아도 결과를 볼 수 있어요</p>':'')+(vt.closed&&!v&&!vt.admin?'<p class="sub">투표 기간(12월 19일 ~ 12월 20일)이 끝나서 결과만 볼 수 있어요</p>':'')+(v?'<p class="sub">'+esc(v.name)+' 님은 <b>'+esc(v.suspect)+'</b>을(를) 범인으로 선택했어요</p>':"")
+  let h='<h3>🗳️ 투표 결과</h3>'+(vt.admin&&!v?'<p class="sub">🔧 관리자 모드: 투표하지 않아도 결과를 볼 수 있어요</p>':'')+(vt.closed&&!v&&!vt.admin?'<p class="sub">투표 기간(12월 19일 ~ 12월 22일)이 끝나서 결과만 볼 수 있어요</p>':'')+(v?'<p class="sub">'+esc(v.name)+' 님은 <b>'+esc(v.suspect)+'</b>을(를) 범인으로 선택했어요</p>':"")
    +'<div class="vt-res">'+VT_S.map((s,i)=>'<button class="vt-cell'+(vt.sel===i?" on":"")+'" data-vt="cell" data-i="'+i+'"><img alt="" src="'+vtImg(s.k+"_poster.jpg")+'"><div class="n">'+s.n+'</div><div class="c"><span id="vtC'+i+'">'+(vt.shown[i]||0)+'</span><small>표</small></div></button>').join("")+'</div>'
    +'<div class="vt-names" id="vtNames"></div><div class="vt-live" id="vtLive">불러오는 중…</div>'
    +(vt.admin&&!v&&vtOpen()?'<button class="vt-btn ghost" data-vt="gov">직접 투표해 보기</button>':"");
