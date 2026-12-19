@@ -551,10 +551,35 @@ document.body.insertAdjacentHTML("beforeend",`
     <button class="pill" data-tab="new">꽃 등록</button>
     <button class="pill" data-tab="fl">꽃 관리</button>
     <button class="pill" data-tab="wt">웹툰</button>
+    <button class="pill" data-tab="dup">중복</button>
   </div>
   <div id="adBody"></div>
 </div></div>`);
 
+function dupGroups(){
+  const m=new Map();
+  FLOWERS.forEach(f=>{ const k=f.name.replace(/\s/g,"").toLowerCase(); if(!m.has(k)) m.set(k,[]); m.get(k).push(f); });
+  return [...m.values()].filter(g=>g.length>1);
+}
+const dupHasImg=f=>!!(f.img||IMGS[f.imgKey]);
+function dupPick(g){ return g.slice().sort((a,b)=>(dupHasImg(b)-dupHasImg(a))||((b.base?1:0)-(a.base?1:0))||(a.id-b.id))[0]; }
+async function dupClean(g,keep){
+  const have=new Set(chars(keep));
+  for(const o of g){
+    if(o===keep) continue;
+    for(const c of chars(o)) if(!have.has(c)){ await dbh.doc("claims/"+keep.id+"_"+hexOf(c)).set({f:keep.id,n:c}); have.add(c); }
+    if(!dupHasImg(keep)&&dupHasImg(o)){ await setFlowerPhoto(keep,o.img||IMGS[o.imgKey]); }
+    await deleteFlower(o);
+  }
+}
+async function dupAutoClean(){
+  let n=0;
+  for(const g of dupGroups()){
+    if(new Set(g.map(f=>(f.pts||[f.pt]).join("|"))).size>1) continue;
+    await dupClean(g,dupPick(g)); n+=g.length-1;
+  }
+  return n;
+}
 function wtSlices(file){
   return new Promise((res,rej)=>{
     const url=URL.createObjectURL(file), im=new Image();
@@ -704,6 +729,11 @@ function buildTab(){
     <div class="pic" id="fPrev" style="max-width:200px;margin-top:10px" hidden><img alt="미리보기"></div>
     <div class="err" id="adErr"></div>
     <button class="pill big" id="fAdd">꽃 등록하기</button>`;
+  }else if(adTab==="dup"){
+    b.innerHTML=`<div class="hint" style="margin-bottom:8px">이름이 같은 꽃(띄어쓰기 무시)을 모아 보여줘요. 하나만 남기면 나머지는 삭제되고, 삭제되는 꽃의 길드원·사진은 남기는 꽃으로 옮겨져요.</div>
+    <button class="pill big" id="dupAuto" style="margin-bottom:8px">전체 자동 정리 (사진 있는 것 → 기존 꽃 → 먼저 등록한 것 순으로 남겨요)</button>
+    <div class="err" id="adErr"></div>
+    <div class="list" id="adList" style="max-height:48vh"></div>`;
   }else if(adTab==="wt"){
     b.innerHTML=`<label class="lbl">웹툰 제목</label><input id="wTitle" maxlength="40" placeholder="예: 6화 · 제목">
     <label class="lbl">컷 이미지 (여러 장 선택 · 파일 이름 순서대로 위에서 아래로 이어져요. 긴 이미지는 자동으로 나눠요)</label>
@@ -732,6 +762,9 @@ function renderList(){
       ?`<div class="item"><input data-edit value="${esc(n)}" maxlength="20"><button class="pill on" data-msave="${esc(n)}">저장</button><button class="pill" data-cancel>취소</button></div>`
       :`<div class="item" style="cursor:default"><span>${esc(n)}</span><small>${c}종</small><button class="pill" data-mren="${esc(n)}">이름 변경</button><button class="pill" data-mdel="${esc(n)}">삭제</button></div>`
     ).join(""):`<div class="hint" style="padding:10px">해당하는 길드원이 없어요.</div>`;
+  }else if(adTab==="dup"){
+    const gs=dupGroups();
+    el.innerHTML=gs.length?gs.map(g=>`<div class="item" style="cursor:default;display:block"><b>${esc(g[0].name)}</b> <small>${g.length}개</small>`+g.map(f=>`<div class="row" style="margin-top:6px;align-items:center"><span style="flex:1;font-size:13px">${(f.pts||[f.pt]).join("·")}점 · ${(f.img||IMGS[f.imgKey])?"사진 있음":"사진 없음"} · 길드원 ${chars(f).length}명${f.base?"":" · 🆕"}</span><button class="pill" data-dupkeep="${f.id}">이것만 남기기</button></div>`).join("")+`</div>`).join(""):`<div class="hint" style="padding:10px">이름이 같은 꽃이 없어요 🎉</div>`;
   }else if(adTab==="wt"){
     el.innerHTML=WT_DB.length?WT_DB.map(e=>`<div class="item" style="cursor:default"><span>${esc(e.title)}</span><small>${e.count}컷</small><button class="pill" data-wdel="${esc(e.id)}">삭제</button></div>`).join(""):`<div class="hint" style="padding:10px">아직 올린 웹툰이 없어요.</div>`;
   }else if(adTab==="fl"){
@@ -799,6 +832,8 @@ adBody.addEventListener("click",e=>{
   else if(d.fsave!==undefined) run(async()=>{ const f=FLOWERS.find(x=>x.id===+d.fsave); if(f){ const ps=adBody.querySelector("[data-editpt]"); await renameFlower(f,editVal(),ps?+ps.value:undefined); } adEdit=null; renderList(); toast("꽃 정보를 수정했어요."); });
   else if(d.mdel!==undefined) twoStep(b,"한 번 더 누르면 삭제",()=>run(async()=>{ await deleteMember(d.mdel); toast(d.mdel+" 님을 삭제했어요."); }));
   else if(d.fdel!==undefined) twoStep(b,"한 번 더 누르면 삭제",()=>run(async()=>{ const f=FLOWERS.find(x=>x.id===+d.fdel); if(f){ await deleteFlower(f); toast(`"${f.name}"을(를) 삭제했어요.`); } }));
+  else if(b.id==="dupAuto") twoStep(b,"한 번 더 누르면 정리",()=>run(async()=>{ const n=await dupAutoClean(); toast(n?n+"개 정리했어요."+(dupGroups().length?" (점수가 달라 남은 것은 직접 골라 주세요)":""):"자동으로 정리할 중복이 없어요."); renderList(); }));
+  else if(d.dupkeep!==undefined) twoStep(b,"한 번 더 누르면 정리",()=>run(async()=>{ const f=FLOWERS.find(x=>x.id===+d.dupkeep); if(f){ const g=dupGroups().find(g=>g.includes(f)); if(g) await dupClean(g,f); toast("정리했어요."); renderList(); } }));
   else if(b.id==="wAdd") run(async()=>{ await addWebtoon($("#wTitle").value,$("#wImgs").files); });
   else if(d.wdel!==undefined) twoStep(b,"한 번 더 누르면 삭제",()=>run(async()=>{ await delWebtoon(d.wdel); toast("웹툰을 삭제했어요."); renderList(); }));
   else if(b.id==="fAdd") run(async()=>{ await addFlower($("#fName").value,$("#fPt").value,adImg); toast("꽃을 등록했어요!"); buildTab(); });
