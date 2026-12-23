@@ -580,6 +580,45 @@ async function dupAutoClean(){
   }
   return n;
 }
+let pdfjsP=null;
+function wtLoadPdfJs(){
+  if(window.pdfjsLib&&window.pdfjsLib.__ready) return Promise.resolve(window.pdfjsLib);
+  if(pdfjsP) return pdfjsP;
+  const V="3.11.174", B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+V+"/";
+  pdfjsP=new Promise((res,rej)=>{
+    const sc=document.createElement("script"); sc.src=B+"pdf.min.js";
+    sc.onload=async()=>{
+      try{
+        const code=await (await fetch(B+"pdf.worker.min.js")).text();
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+        window.pdfjsLib.__ready=true; res(window.pdfjsLib);
+      }catch(e){ rej(e); }
+    };
+    sc.onerror=()=>rej(new Error("pdfjs"));
+    document.head.appendChild(sc);
+  }).catch(e=>{ pdfjsP=null; throw e; });
+  return pdfjsP;
+}
+async function wtPdfSlices(file,say){
+  let lib; try{ lib=await wtLoadPdfJs(); }catch(e){ throw uerr("PDF 도구를 불러오지 못했어요. 인터넷을 확인하고 다시 해 주세요."); }
+  let pdf; try{ pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise; }catch(e){ throw uerr(file.name+" 파일을 열지 못했어요. (비밀번호가 걸려 있거나 손상된 PDF일 수 있어요)"); }
+  const out=[], CH=2400;
+  for(let n=1;n<=pdf.numPages;n++){
+    if(say) say("PDF 준비 중… "+n+" / "+pdf.numPages+"쪽");
+    const page=await pdf.getPage(n), base=page.getViewport({scale:1}), sc=800/base.width, vp=page.getViewport({scale:sc});
+    const w=Math.round(vp.width), h=Math.round(vp.height), cnt=Math.max(1,Math.ceil(h/CH)), step=Math.ceil(h/cnt);
+    for(let y=0;y<h;y+=step){
+      const hh=Math.min(step,h-y), c=document.createElement("canvas"); c.width=w; c.height=hh;
+      const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,w,hh);
+      await page.render({canvasContext:x,viewport:vp,transform:[1,0,0,1,0,-y]}).promise;
+      out.push(c.toDataURL("image/jpeg",0.8)); c.width=c.height=0;
+    }
+    page.cleanup();
+  }
+  try{ pdf.destroy(); }catch(e){}
+  if(!out.length) throw uerr(file.name+" 에서 쪽을 찾지 못했어요.");
+  return out;
+}
 function wtSlices(file){
   return new Promise((res,rej)=>{
     const url=URL.createObjectURL(file), im=new Image();
@@ -605,10 +644,10 @@ async function addWebtoon(title,files){
   title=(title||"").trim();
   if(!title) throw uerr("웹툰 제목을 입력해 주세요.");
   const fl=Array.from(files||[]).sort((a,b)=>a.name.localeCompare(b.name,"ko",{numeric:true}));
-  if(!fl.length) throw uerr("컷 이미지를 선택해 주세요.");
+  if(!fl.length) throw uerr("PDF 파일이나 컷 이미지를 선택해 주세요.");
   const info=$("#wInfo"), say=t=>{ if(info) info.textContent=t; };
   const pages=[];
-  for(let i=0;i<fl.length;i++){ say("이미지 준비 중… "+(i+1)+" / "+fl.length); try{ (await wtSlices(fl[i])).forEach(d=>pages.push(d)); }catch(e){ throw uerr(fl[i].name+" 파일을 읽지 못했어요."); } }
+  for(let i=0;i<fl.length;i++){ say("이미지 준비 중… "+(i+1)+" / "+fl.length); try{ (await (/\.pdf$/i.test(fl[i].name)||fl[i].type==="application/pdf"?wtPdfSlices(fl[i],t=>say(t)):wtSlices(fl[i]))).forEach(d=>pages.push(d)); }catch(e){ throw uerr(fl[i].name+" 파일을 읽지 못했어요."); } }
   const id=Date.now().toString(36);
   for(let i=0;i<pages.length;i++){ say("올리는 중… "+(i+1)+" / "+pages.length); await dbUpsert("wtpages/"+id+"-"+String(i+1).padStart(3,"0"),{img:pages[i]}); }
   const cover=await wtCover(pages[0]);
@@ -736,8 +775,8 @@ function buildTab(){
     <div class="list" id="adList" style="max-height:48vh"></div>`;
   }else if(adTab==="wt"){
     b.innerHTML=`<label class="lbl">웹툰 제목</label><input id="wTitle" maxlength="40" placeholder="예: 6화 · 제목">
-    <label class="lbl">컷 이미지 (여러 장 선택 · 파일 이름 순서대로 위에서 아래로 이어져요. 긴 이미지는 자동으로 나눠요)</label>
-    <input type="file" id="wImgs" accept="image/*" multiple>
+    <label class="lbl">PDF 파일 또는 컷 이미지 (PDF는 모든 쪽이 위에서 아래로 이어져요. 이미지는 여러 장 선택하면 파일 이름 순서대로 이어져요. 긴 쪽은 자동으로 나눠요)</label>
+    <input type="file" id="wImgs" accept="image/*,application/pdf,.pdf" multiple>
     <div class="hint" id="wInfo" style="margin-top:6px"></div>
     <div class="err" id="adErr"></div>
     <button class="pill big" id="wAdd">웹툰 등록하기</button>
