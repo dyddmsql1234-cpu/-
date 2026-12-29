@@ -1,0 +1,136 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>낮과밤 · 코지 마을 주민 명부</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#241923;color:#ffeace;font:15px system-ui,sans-serif}button{cursor:pointer;color:inherit;font:inherit;border:0;background:none;padding:10px;border-radius:24px}button:hover,button:focus-visible{background:#ffffff21}button:disabled{opacity:.28}#reader{height:100vh;height:100dvh;display:flex;align-items:center;flex-direction:column;background:radial-gradient(ellipse,#70433e,#241822 82%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}header,footer{display:flex;align-items:center;justify-content:space-between;width:min(100%,1000px);padding:0 9px;flex:none;height:52px}header{font-size:14px}header strong{padding-left:7px;letter-spacing:2px}#sound{margin-left:auto}#stage{display:grid;place-items:center;width:100%;flex:1;min-height:0;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:pointer}#book{position:relative;perspective:1900px;box-shadow:0 16px 36px #1009128c;isolation:isolate}.page{position:absolute;inset:0;background:var(--paper) center/100% 100%;display:grid;place-items:center;container-type:inline-size;backface-visibility:hidden;transform-origin:left}.page:before{content:"";position:absolute;inset:0;background:inherit}.left:before{transform:scaleX(-1)}.page img{position:relative;width:90%;max-height:90%;object-fit:contain;box-shadow:0 5px 13px #361b1244;transform:translateX(-1.4%);pointer-events:none}.left img{transform:translateX(1.4%)}.spread .page{width:50%}.spread .right{left:50%}.spread .page:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#31180a66,transparent 9%)}.spread .left:after{transform:scaleX(-1)}.cover{font-family:Batang,serif;color:#603822;text-align:center}.cover div{position:relative;padding-right:3%;font-weight:bold}.cover h1{font-size:8.6cqw;margin:5cqw 0}.cover small{font-size:4.3cqw}.cover p{font-size:5cqw;letter-spacing:.32em}.cover em{display:inline-block;margin-top:9cqw;background:#67402d;color:#fff4db;padding:3cqw 6cqw;border-radius:40px;font:500 4cqw system-ui}footer{height:58px;justify-content:center;gap:12px}footer button{font-size:26px;width:48px;line-height:1}#pos{font-size:14px;text-align:center}#story{background:#fffefa;color:#604439;max-width:800px;margin:auto;text-align:center}#story img{display:block;width:100%;height:auto;margin:0 auto 10%}#story img:last-child{margin-bottom:0}article{padding:24vh 8% 50vh;font:clamp(18px,4vw,25px)/2 Batang,serif;background:linear-gradient(#fff0da,#fffefa)}article p{margin:0 0 20vh}#back{position:fixed;bottom:16px;right:14px;background:#3c2529e6;color:white;z-index:9;font-size:13px} [hidden]{display:none!important}
+@media(orientation:landscape) and (max-height:580px){header{position:absolute;left:4px;top:4px;width:88px;flex-direction:column;z-index:5}header strong{display:none}header button{font-size:12px;white-space:nowrap;padding:12px 3px}header{padding:0;width:80px;top:32%}footer{padding:0}#pos{line-height:1.65}#sound{margin:auto}footer{position:absolute;right:4px;width:84px;top:50%;transform:translateY(-50%);flex-direction:column;height:auto;margin:0;z-index:5}#pos{white-space:pre-line;font-size:12px;overflow-wrap:anywhere;word-break:keep-all}}
+</style>
+<section id="reader"><header><strong>낮과밤</strong><button id="sound">♫ 소리 끄기</button><button id="skip">본편 보기 ›</button></header><div id="stage"><div id="book"></div></div><footer><button id="prev" aria-label="이전 장">‹</button><span id="pos" aria-live="polite"></span><button id="next" aria-label="다음 장">›</button></footer></section>
+<section id="story" hidden><article><p>이렇게 저마다의 매력을 가진<br>29명의 주민이 모인 코지 마을.</p><p>모두가 행복하고 평화로운<br>새해를 맞이할 줄 알았습니다.</p><strong>그런데…….</strong></article><div id="comic"></div><button id="back">↑ 주민 명부</button></section>
+<script type="text/plain" id="main">
+const data={"names": ["그그극", "예쁜만월", "크넬", "룰루", "뾰옹", "베텍얀토", "김냥", "밤비", "요시", "리나", "뮐러 휴고", "또로롱", "체다 에지노프", "홍화", "모찌공주", "담성맘", "담성빠", "조슈아", "소혀니", "드 플랑드 레너드", "프리지아꽃망울", "러미러빗", "콩쥐플로리스트", "카스티 엘라토스", "삼푸", "아카시아", "훌러 마르쿠르", "당근우유", "그랜"], "cards": ["ep0_cards01.jpg", "ep0_cards02.jpg", "ep0_cards03.jpg", "ep0_cards04.jpg", "ep0_cards05.jpg", "ep0_cards06.jpg", "ep0_cards07.jpg", "ep0_cards08.jpg", "ep0_cards09.jpg", "ep0_cards10.jpg", "ep0_cards11.jpg", "ep0_cards12.jpg", "ep0_cards13.jpg", "ep0_cards14.jpg", "ep0_cards15.jpg", "ep0_cards16.jpg", "ep0_cards17.jpg", "ep0_cards18.jpg", "ep0_cards19.jpg", "ep0_cards20.jpg", "ep0_cards21.jpg", "ep0_cards22.jpg", "ep0_cards23.jpg", "ep0_cards24.jpg", "ep0_cards25.jpg", "ep0_cards26.jpg", "ep0_cards27.jpg", "ep0_cards28.jpg", "ep0_cards29.jpg"], "strips": ["ep0_strips01.jpg", "ep0_strips02.jpg", "ep0_strips03.jpg", "ep0_strips04.jpg", "ep0_strips05.jpg", "ep0_strips06.jpg", "ep0_strips07.jpg", "ep0_strips08.jpg", "ep0_strips09.jpg", "ep0_strips10.jpg", "ep0_strips11.jpg", "ep0_strips12.jpg", "ep0_strips13.jpg", "ep0_strips14.jpg", "ep0_strips15.jpg", "ep0_strips16.jpg", "ep0_strips17.jpg", "ep0_strips18.jpg", "ep0_strips19.jpg", "ep0_strips20.jpg", "ep0_strips21.jpg", "ep0_strips22.jpg", "ep0_strips23.jpg", "ep0_strips24.jpg", "ep0_strips25.jpg", "ep0_strips26.jpg", "ep0_strips27.jpg"], "bg": "ep0_bg.jpg", "cover": "ep0_cover.jpg", "music": "ep0_music.mp3"};
+const $=s=>document.getElementById(s),book=$('book'),stage=$('stage'),names=data.names;
+document.body.style.setProperty('--paper','url('+data.bg+')');
+let idx=-1,wide=false,start=0,busy=false,ctx,drag;
+const music=new Audio(data.music);music.loop=true;music.volume=.53;
+let enabled=true;
+function startAudio(gesture){
+ if(!enabled)return;
+ if(music.paused)music.play().catch(()=>{});
+ if(gesture&&(window.AudioContext||window.webkitAudioContext)){try{ctx??=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{})}catch{}}
+}
+$('sound').onclick=()=>{enabled=!enabled;$('sound').textContent=enabled?'♫ 소리 끄기':'♫ 소리 켜기';if(enabled)startAudio(true);else music.pause()};
+startAudio(false);
+function rustle(){startAudio(true);if(!ctx||!enabled)return;let n=Math.round(ctx.sampleRate*.48),buf=ctx.createBuffer(1,n,ctx.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()-.5)*.11*Math.sin(i/n*Math.PI)**2;let src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=3200;src.buffer=buf;src.connect(filter).connect(ctx.destination);src.start()}
+function bookArt(){
+const W=1200,H=1800,N=29,cache=new Map();
+function read(src){let im=new Image();im.src=src;return im.decode().then(()=>im)}
+const paper=read(data.bg),title=read("ep0_title.png");
+function flower(c,x,y,r,a){
+ c.save();c.translate(x,y);c.rotate(a);c.scale(r,r);
+ for(let i=0;i<5;i++){
+  c.rotate(1.257);let p=c.createRadialGradient(0,0,.07,0,0,1);
+  p.addColorStop(0,'#a73532');p.addColorStop(.55,'#ed8180');p.addColorStop(1,'#ffcbba');
+  c.fillStyle=p;c.strokeStyle='#bd504e88';c.lineWidth=.022;
+  c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-.97,-.67,-.31,-1.25,0,-.99);c.bezierCurveTo(.55,-1.22,.75,-.4,0,0);c.fill();c.stroke()
+ }
+ for(let j=0;j<13;j++){
+  c.rotate(2.4);let l=.19+.17*(j%4)/3;c.beginPath();c.moveTo(0,0);c.lineTo(0,l);c.strokeStyle='#863728';c.stroke();c.beginPath();c.arc(0,l,.045,0,7);c.fillStyle='#ffe7a5';c.fill()
+ }
+ c.restore()
+}
+async function page(i,left=false){
+ let key=i+':'+left;
+ if(cache.has(key))return cache.get(key);
+ let w=W,h=H;
+ let task=Promise.all([paper,title,i>=0&&i<N?loadImage(i,data.cards[i]):null]).then(([bg,ink,card])=>{
+ let sheet=document.createElement('canvas');sheet.width=w;sheet.height=h;
+ let c=sheet.getContext('2d');c.scale(w/1000,h/1500);
+ c.save();if(left){c.translate(1000,0);c.scale(-1,1)}
+ c.drawImage(bg,0,0,1000,1500);c.restore();
+ if(card){
+  let x=left?76:36;
+  c.shadowColor='#45230966';c.shadowBlur=w*.022;c.shadowOffsetY=h*.008;
+  c.drawImage(card,x,158,888,1184);c.shadowColor='transparent';
+ }else if(i!==-2){
+  c.globalCompositeOperation='multiply';
+  if(i<0){
+   const label=document.createElement('canvas');
+   label.width=1024;label.height=1736;
+   const pen=label.getContext('2d');
+   pen.drawImage(ink,0,0,506,1536,0,200,506,1536);
+   pen.drawImage(ink,506,0,518,1536,506,0,518,1536);
+   pen.globalCompositeOperation='source-in';
+   pen.fillStyle='#53311f';pen.fillRect(0,0,1024,1736);
+   c.drawImage(label,367,266,484,820.53);
+   flower(c,432,433,40,-.32);flower(c,722,1030,30,.5);
+  }else{
+   c.drawImage(ink,202,245,570,855);
+   flower(c,263,335,43,-.32);flower(c,703,1080,31,.5);
+  }
+  c.textAlign='center';c.textBaseline='middle';
+  function vertical(text,x,y,size,color,step){
+   c.fillStyle=color;c.font='bold '+size+'px Gungsuh,"궁서",Batang,"AppleMyungjo",serif';
+   for(let ch of text){c.fillText(ch,x,y);y+=step}
+  }
+  vertical(i<0?'二〇二七 설날 특별편':'낮과밤',i<0?852:818,350,35,'#704128',45);
+  vertical(i<0?'주민 명부':'스물아홉 주민',i<0?326:163,720,47,'#5c3523',59);
+  let sy=i<0?1090:1210;c.save();c.translate(i<0?326:163,sy);c.rotate(-.06);
+  c.strokeStyle='#a73929';c.lineWidth=6;c.strokeRect(-52,-52,104,104);
+  c.fillStyle='#a73929';
+  c.font='bold 46px Gungsuh,"궁서",Batang,"AppleMyungjo",serif';
+  c.fillText('낮',22,-22,43);c.fillText('과',22,22,43);
+  c.scale(1,1.84);c.fillText('밤',-22,0,43);c.restore();
+  c.globalCompositeOperation='source-over'
+ }
+ let shade=c.createLinearGradient(left?1000:0,0,left?0:1000,0);
+ for(let [p,color] of [[0,'#3c1c0b88'],[.025,'#66381733'],[.09,'#ffefc118'],[.2,'#fff0'],[.92,'#fff0'],[1,'#48240933']])shade.addColorStop(p,color);
+ c.fillStyle=shade;c.fillRect(0,0,1000,1500);
+ let seed=82;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ for(let j=0;j<18000;j++){
+  c.fillStyle=j%2?'#66361410':'#ffffee29';c.fillRect(rand()*1000,rand()*1500,rand()*5+.6,1.3)
+ }
+ return sheet
+ });
+ cache.set(key,task);return task
+}
+
+return [-1,29].map(i=>page(i).then(c=>c.toDataURL()))
+}
+const art=bookArt();
+function mountArt(el,i){let img=new Image();img.alt=i?'낮과밤 스물아홉 주민':'우리들의 코지 마을 주민 명부';img.style.cssText='width:100%;height:100%;max-height:100%;transform:none;box-shadow:none;position:absolute;inset:0;object-fit:fill';el.append(img);art[i].then(src=>img.src=src)}
+function layout(){
+wide=matchMedia('(orientation:landscape)').matches;
+let spread=wide&&idx>=0,short=wide&&innerHeight<=580,ratio=spread?1.42:.66;
+let w=Math.min(stage.clientWidth-(short?176:6),stage.clientHeight*ratio,1100);book.style.width=w+'px';book.style.height=w/ratio+'px';
+book.className=spread?'spread':'';book.replaceChildren();start=idx<0?-1:spread?idx-idx%2:idx;
+if(idx<0){let p=document.createElement('div');p.className='page';mountArt(p,0);book.append(p)}
+else for(let k=0;k<(spread?2:1);k++){let p=document.createElement('div');p.className='page '+(spread&&!k?'left':'right');if(start+k===names.length){mountArt(p,1);book.append(p);continue}let im=new Image;im.alt=names[start+k]+' 주민등록증';im.src=data.cards[start+k];p.append(im);book.append(p)}
+$('prev').disabled=idx<0;$('pos').textContent=idx<0?'스물아홉 명의 주민 이야기':start===names.length?'스물아홉 주민  ·  본편으로 ›':(spread&&start+1<names.length?(start+1)+'–'+(start+2):start+1)+ ' / 29'+(wide?'\n':'  ·  ' )+(start+(spread?2:1)>names.length?'다음은 본편':names.slice(start,start+(spread?2:1)).join(' · '));}
+function story(){if(!$('comic').childElementCount)data.strips.forEach((url,i)=>{let im=new Image;im.alt='컷 '+(33+i);im.loading='lazy';im.width=i===25?2400:1086;im.height=i===25?1350:1448;im.src=url;$('comic').append(im)});music.pause();$('reader').hidden=true;$('story').hidden=false;scrollTo(0,0)}
+$('back').onclick=()=>{$('story').hidden=true;$('reader').hidden=false;startAudio(true);scrollTo(0,0);layout()};$('skip').onclick=story;
+function turn(dir){if(busy||$('reader').hidden||idx<0&&dir<0)return;
+let dest=idx<0?0:start+dir*(wide?2:1);if(dest>names.length){rustle();return story()}
+let old=book.cloneNode(true);old.removeAttribute('id');let spread=wide&&idx>=0&&dest>=0;idx=Math.max(-1,dest);layout();rustle();
+if(!book.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+busy=true;let leaf=dir>0?old.lastElementChild:old.firstElementChild;
+if(spread){const other=dir>0?old.firstElementChild:old.lastElementChild;other.style.zIndex=3;book.append(other);setTimeout(()=>other.remove(),215)}
+if(!spread){leaf.style.width='100%';leaf.style.left='0'}else if(dir>0)leaf.style.left='50%';
+leaf.style.zIndex=4;leaf.style.transformOrigin=dir>0?'left center':'right center';book.append(leaf);
+let anim=leaf.animate([{transform:'rotateY(0deg)',filter:'brightness(1)'},{transform:'rotateY('+(-dir*94)+'deg)',filter:'brightness(.64)'}],{duration:400,easing:'ease-in-out',fill:'forwards'});anim.onfinish=()=>{leaf.remove();busy=false};setTimeout(()=>{leaf.remove();busy=false},460)}
+$('next').onclick=()=>turn(1);$('prev').onclick=()=>turn(-1);
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);drag=e.isPrimary?[e.clientX,e.clientY]:null};
+stage.onpointercancel=()=>drag=null;
+stage.onpointerup=e=>{if(!drag)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=null;if(Math.abs(dy)>Math.max(22,Math.abs(dx)))return;turn(idx<0?1:Math.abs(dx)>30?(dx<0?1:-1):e.clientX<innerWidth/2?-1:1)};
+onkeydown=e=>{if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1)};onresize=()=>{if(!$('reader').hidden)layout()};layout()
+</script><script>
+/* 그림·소리는 ep0_pack1~3.bin 안에 묶여 있어요. 내용은 그대로이고, 여기서 풀어서 원래 화면 코드에 넘겨줘요. */
+(async()=>{
+const M={"ep0_bg.jpg":[1,0,332360,"image/jpeg"],"ep0_cards01.jpg":[1,332360,754380,"image/jpeg"],"ep0_cards02.jpg":[1,1086740,797130,"image/jpeg"],"ep0_cards03.jpg":[1,1883870,808815,"image/jpeg"],"ep0_cards04.jpg":[1,2692685,839081,"image/jpeg"],"ep0_cards05.jpg":[1,3531766,878764,"image/jpeg"],"ep0_cards06.jpg":[1,4410530,746479,"image/jpeg"],"ep0_cards07.jpg":[1,5157009,842717,"image/jpeg"],"ep0_cards08.jpg":[1,5999726,942162,"image/jpeg"],"ep0_cards09.jpg":[1,6941888,897136,"image/jpeg"],"ep0_cards10.jpg":[1,7839024,931101,"image/jpeg"],"ep0_cards11.jpg":[1,8770125,837406,"image/jpeg"],"ep0_cards12.jpg":[1,9607531,817905,"image/jpeg"],"ep0_cards13.jpg":[1,10425436,919501,"image/jpeg"],"ep0_cards14.jpg":[1,11344937,856788,"image/jpeg"],"ep0_cards15.jpg":[1,12201725,955099,"image/jpeg"],"ep0_cards16.jpg":[1,13156824,852614,"image/jpeg"],"ep0_cards17.jpg":[1,14009438,758634,"image/jpeg"],"ep0_cards18.jpg":[1,14768072,802713,"image/jpeg"],"ep0_cards19.jpg":[2,0,803666,"image/jpeg"],"ep0_cards20.jpg":[2,803666,858774,"image/jpeg"],"ep0_cards21.jpg":[2,1662440,813480,"image/jpeg"],"ep0_cards22.jpg":[2,2475920,807860,"image/jpeg"],"ep0_cards23.jpg":[2,3283780,836382,"image/jpeg"],"ep0_cards24.jpg":[2,4120162,749833,"image/jpeg"],"ep0_cards25.jpg":[2,4869995,764782,"image/jpeg"],"ep0_cards26.jpg":[2,5634777,843629,"image/jpeg"],"ep0_cards27.jpg":[2,6478406,814367,"image/jpeg"],"ep0_cards28.jpg":[2,7292773,804516,"image/jpeg"],"ep0_cards29.jpg":[2,8097289,852220,"image/jpeg"],"ep0_cover.jpg":[2,8949509,29533,"image/jpeg"],"ep0_music.mp3":[2,8979042,529179,"audio/mpeg"],"ep0_strips01.jpg":[2,9508221,454669,"image/jpeg"],"ep0_strips02.jpg":[2,9962890,715254,"image/jpeg"],"ep0_strips03.jpg":[2,10678144,717892,"image/jpeg"],"ep0_strips04.jpg":[2,11396036,620741,"image/jpeg"],"ep0_strips05.jpg":[2,12016777,625854,"image/jpeg"],"ep0_strips06.jpg":[2,12642631,689991,"image/jpeg"],"ep0_strips07.jpg":[2,13332622,770604,"image/jpeg"],"ep0_strips08.jpg":[2,14103226,719490,"image/jpeg"],"ep0_strips09.jpg":[2,14822716,717891,"image/jpeg"],"ep0_strips10.jpg":[3,0,697282,"image/jpeg"],"ep0_strips11.jpg":[3,697282,666797,"image/jpeg"],"ep0_strips12.jpg":[3,1364079,747245,"image/jpeg"],"ep0_strips13.jpg":[3,2111324,715147,"image/jpeg"],"ep0_strips14.jpg":[3,2826471,634735,"image/jpeg"],"ep0_strips15.jpg":[3,3461206,601542,"image/jpeg"],"ep0_strips16.jpg":[3,4062748,723062,"image/jpeg"],"ep0_strips17.jpg":[3,4785810,680434,"image/jpeg"],"ep0_strips18.jpg":[3,5466244,657143,"image/jpeg"],"ep0_strips19.jpg":[3,6123387,650101,"image/jpeg"],"ep0_strips20.jpg":[3,6773488,610656,"image/jpeg"],"ep0_strips21.jpg":[3,7384144,665895,"image/jpeg"],"ep0_strips22.jpg":[3,8050039,730373,"image/jpeg"],"ep0_strips23.jpg":[3,8780412,678441,"image/jpeg"],"ep0_strips24.jpg":[3,9458853,638212,"image/jpeg"],"ep0_strips25.jpg":[3,10097065,632077,"image/jpeg"],"ep0_strips26.jpg":[3,10729142,924238,"image/jpeg"],"ep0_strips27.jpg":[3,11653380,284013,"image/jpeg"],"ep0_title.png":[3,11937393,1450890,"image/png"]},N=3,box=document.getElementById('book');
+const note=document.createElement('div');note.style.cssText='color:#ffeace;font:14px system-ui,sans-serif;text-align:center';note.textContent='불러오는 중…';box.parentNode.appendChild(note);
+try{
+ const buf=await Promise.all(Array.from({length:N},(_,k)=>fetch('ep0_pack'+(k+1)+'.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})));
+ let code=document.getElementById('main').textContent;
+ for(const [name,[p,o,l,t]] of Object.entries(M)){ const url=URL.createObjectURL(new Blob([buf[p-1].slice(o,o+l)],{type:t})); code=code.split('"'+name+'"').join('"'+url+'"'); }
+ note.remove(); const s=document.createElement('script'); s.textContent=code; document.body.appendChild(s);
+}catch(e){ note.textContent='불러오지 못했어요. 잠시 후 다시 열어 주세요.'; }
+})();
+</script></html>
