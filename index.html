@@ -28,7 +28,10 @@ window.WEBTOON={
     { title:"4화 · 후편", folder:"webtoon/ep4b", count:12, ext:"jpg", pad:2, cover:"webtoon/ep4b/cover.jpg" },
     { title:"5화 · 지명수배 특별편", folder:"webtoon/ep5", count:8, ext:"jpg", pad:2, cover:"webtoon/ep5/cover.jpg" },
     { title:"범인 투표하기", vote:true, cover:"webtoon/vote/police_thumb.jpg" },
-  ]
+  ],
+  /* 두 번째 웹툰 (새해 특별편). 웹툰 화면에서 따로 고를 수 있어요 */
+  ny:{ title:"2027 새해 특별편", sub:"0화 · 코지 마을 주민 명부", cover:"webtoon/ep0_cover.jpg",
+    episodes:[ { title:"0화 · 새해 특별편 인물소개", link:"webtoon/ep0.html", cover:"webtoon/ep0_cover.jpg" } ] }
 };
 </script>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -892,11 +895,12 @@ function wtBuildEpisodes(cfg,demo){
       const pad=e.pad||0, ext=e.ext||"jpg";
       for(let n=1;n<=e.count;n++) pages.push(e.folder.replace(/\/+$/,"")+"/"+String(n).padStart(pad,"0")+"."+ext);
     }
-    return {title:e.title||((i+1)+"화"),pages,cover:e.cover||pages[0]||"",vote:!!e.vote};
-  }).filter(e=>e.pages.length||e.vote);
+    return {title:e.title||((i+1)+"화"),pages,cover:e.cover||pages[0]||"",vote:!!e.vote,link:e.link||""};
+  }).filter(e=>e.pages.length||e.vote||e.link);
 }
 const WT_TITLE=(window.WEBTOON&&window.WEBTOON.title)||"웹툰";
 const WT_BASE=wtBuildEpisodes(window.WEBTOON,/[?&]webtoondemo=1/.test(location.search));
+const WT_NYC=(window.WEBTOON&&window.WEBTOON.ny)||null, WT_NY=WT_NYC?wtBuildEpisodes({episodes:WT_NYC.episodes}):[];
 let WT_EPS=WT_BASE.slice(), WT_DB=[], wtDbLoaded=false;
 function wtMerge(){ WT_EPS=WT_BASE.filter(e=>!e.vote).concat(WT_DB,WT_BASE.filter(e=>e.vote)); }
 /* 관리자가 올린 웹툰은 Supabase docs 테이블( webtoons/<id> = 제목·표지, wtpages/<id>-<번호> = 컷 이미지 )에 저장돼요 */
@@ -1129,22 +1133,36 @@ $("#wtBody").addEventListener("click",e=>{
 document.addEventListener("click",e=>{ const t=e.target.closest(".vt-modal [data-vt]"); if(!t||t.disabled) return; const a=t.dataset.vt; if(a==="yes") vtSubmit(+t.dataset.i); else if(a==="no"&&!vt.busy){ const m=document.querySelector(".vt-modal"); if(m) m.remove(); vtUnsel(); } });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&vt.active&&vt.screen==="name"&&e.target&&e.target.id==="vtName"){ const b=document.querySelector('[data-vt="name"]'); if(b) b.click(); } });
 
+function wtShowPick(){
+  $("#wtTitle").textContent="웹툰"; $("#wtBack").hidden=true; $("#wtProg").style.width="0";
+  const m=WT_BASE.find(e=>e.cover&&!e.vote);
+  const cards=[{s:"m",title:WT_TITLE,sub:"1~5화 · 범인 투표",cover:m?m.cover:""}];
+  if(WT_NY.length) cards.push({s:"ny",title:WT_NYC.title,sub:WT_NYC.sub||"",cover:WT_NYC.cover||""});
+  $("#wtBody").innerHTML='<div class="wt-list"><h2>읽을 웹툰을 골라 주세요</h2>'+cards.map(c=>'<div class="wt-ep" data-s="'+c.s+'">'+(c.cover?'<img class="wt-thumb" loading="lazy" alt="" src="'+esc(c.cover)+'">':'<div class="wt-thumb"></div>')+'<div><b>'+esc(c.title)+'</b><small>'+esc(c.sub)+'</small></div></div>').join("")+'</div>';
+  $("#wt").scrollTop=0;
+}
+function wtShowNy(){
+  $("#wtTitle").textContent=WT_NYC?WT_NYC.title:"웹툰"; $("#wtBack").hidden=false; $("#wtProg").style.width="0";
+  $("#wtBody").innerHTML='<div class="wt-list"><h2>'+esc(WT_NYC?WT_NYC.title:"")+'</h2>'+WT_NY.map((e,i)=>'<div class="wt-ep" data-ny="'+i+'">'+(e.cover?'<img class="wt-thumb" loading="lazy" alt="" src="'+esc(e.cover)+'">':'<div class="wt-thumb"></div>')+'<div><b>'+esc(e.title)+'</b><small>'+(e.link?'주민 명부 · 소리가 나와요 🔊':(e.pages.length+'컷'))+'</small></div></div>').join("")+'</div>';
+  $("#wt").scrollTop=0;
+}
 function wtLast(){ try{ const n=+localStorage.getItem("wt-last"); return Number.isInteger(n)&&n>=0&&n<WT_EPS.length?n:-1; }catch(e){ return -1; } }
 function wtGo(h){ location.hash=h; }
 function wtShowList(fromLoad){
-  if(!fromLoad&&!wtListLoading&&SB_READY){ wtListLoading=true; wtLoadDb().then(()=>{ wtListLoading=false; if(wtOpenFlag&&/^#webtoon$/.test(location.hash)) wtShowList(true); }); }
-  $("#wtTitle").textContent=WT_TITLE; $("#wtBack").hidden=true; $("#wtProg").style.width="0";
+  if(!fromLoad&&!wtListLoading&&SB_READY){ wtListLoading=true; wtLoadDb().then(()=>{ wtListLoading=false; if(wtOpenFlag&&/^#webtoon\/m$/.test(location.hash)) wtShowList(true); }); }
+  $("#wtTitle").textContent=WT_TITLE; $("#wtBack").hidden=false; $("#wtProg").style.width="0";
   const body=$("#wtBody");
   if(!WT_EPS.length){ body.innerHTML='<div class="wt-empty">아직 올라온 웹툰이 없어요.<br>곧 공개될 예정이에요 🎄</div>'; return; }
   const last=wtLast();
   body.innerHTML='<div class="wt-list"><h2>'+esc(WT_TITLE)+'</h2>'
     +(last>=0?'<button class="wt-resume" data-ep="'+last+'">▶ 이어서 보기 · '+esc(WT_EPS[last].title)+'</button>':'')
-    +WT_EPS.map((e,i)=>'<div class="wt-ep" data-ep="'+i+'">'+(e.cover?'<img class="wt-thumb" loading="lazy" alt="" src="'+esc(e.cover)+'">':'<div class="wt-thumb"></div>')+'<div><b>'+esc(e.title)+'</b><small>'+(e.vote?'참여하기 · 범인은 누구일까요?':((e.pages?e.pages.length:e.count)||0)+'컷')+'</small></div></div>').join("")+'</div>';
+    +WT_EPS.map((e,i)=>'<div class="wt-ep" data-ep="'+i+'">'+(e.cover?'<img class="wt-thumb" loading="lazy" alt="" src="'+esc(e.cover)+'">':'<div class="wt-thumb"></div>')+'<div><b>'+esc(e.title)+'</b><small>'+(e.vote?'참여하기 · 범인은 누구일까요?':e.link?'주민 명부 · 소리가 나와요 🔊':((e.pages?e.pages.length:e.count)||0)+'컷')+'</small></div></div>').join("")+'</div>';
   $("#wt").scrollTop=0;
 }
 function wtShowEp(i){
   const e=WT_EPS[i]; if(!e){ wtGo("webtoon"); return; }
   if(e.vote){ vtStart(); return; }
+  if(e.link){ $("#wtTitle").textContent=e.title; $("#wtBack").hidden=false; $("#wtBody").innerHTML='<div class="wt-empty"><a class="pill" href="'+esc(e.link)+'">📖 '+esc(e.title)+' 열기</a></div>'; return; }
   if(e.lazy&&!e.pages){
     $("#wtTitle").textContent=e.title; $("#wtBack").hidden=false; $("#wtBody").innerHTML='<div class="wt-empty">불러오는 중…</div>';
     wtLoadPages(e).then(()=>{ if(wtOpenFlag&&WT_EPS[i]===e) wtShowEp(i); },()=>{ $("#wtBody").innerHTML='<div class="wt-empty">웹툰을 불러오지 못했어요.<br>잠시 후 다시 시도해 주세요.</div>'; });
@@ -1167,21 +1185,27 @@ function wtShowEp(i){
 }
 function wtRoute(){
   vtStop();
-  const m=location.hash.match(/^#webtoon(?:\/(\d+))?$/);
+  const m=location.hash.match(/^#webtoon(?:\/(\d+|m|ny))?$/);
   const wt=$("#wt");
   if(!m){ if(wtOpenFlag){ wt.classList.remove("open"); document.documentElement.style.overflow=""; wtOpenFlag=false; } return; }
   if(!wtOpenFlag){ wt.classList.add("open"); document.documentElement.style.overflow="hidden"; wtOpenFlag=true; }
-  if(m[1]!==undefined){ if(!wtDbLoaded&&SB_READY) wtLoadDb().then(()=>{ if(wtOpenFlag) wtShowEp(+m[1]-1); }); else wtShowEp(+m[1]-1); } else wtShowList();
+  if(m[1]===undefined) wtShowPick();
+  else if(m[1]==="m") wtShowList();
+  else if(m[1]==="ny") wtShowNy();
+  else if(!wtDbLoaded&&SB_READY) wtLoadDb().then(()=>{ if(wtOpenFlag) wtShowEp(+m[1]-1); });
+  else wtShowEp(+m[1]-1);
 }
 function wtClose(){
   history.replaceState(null,"",location.pathname+location.search); wtRoute();
 }
 $("#bookBtn").addEventListener("click",()=>wtGo("webtoon"));
 $("#wtClose").addEventListener("click",wtClose);
-$("#wtBack").addEventListener("click",()=>wtGo("webtoon"));
+$("#wtBack").addEventListener("click",()=>wtGo(/^#webtoon\/\d+$/.test(location.hash)?"webtoon/m":"webtoon"));
 $("#wtBody").addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");
-  if(g){ if(g.disabled) return; const v=g.dataset.go; wtGo(v==="list"?"webtoon":"webtoon/"+(+v+1)); return; }
+  if(g){ if(g.disabled) return; const v=g.dataset.go; wtGo(v==="list"?"webtoon/m":"webtoon/"+(+v+1)); return; }
+  const sp=e.target.closest("[data-s]"); if(sp){ wtGo("webtoon/"+sp.dataset.s); return; }
+  const ny=e.target.closest("[data-ny]"); if(ny){ const ep=WT_NY[+ny.dataset.ny]; if(ep&&ep.link) location.href=ep.link; return; }
   const p=e.target.closest("[data-ep]"); if(p) wtGo("webtoon/"+(+p.dataset.ep+1));
 });
 $("#wt").addEventListener("scroll",()=>{
