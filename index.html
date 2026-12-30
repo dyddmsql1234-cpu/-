@@ -306,6 +306,7 @@ const BODY=`
   <div class="panel">
     <div class="row">
       <input type="search" id="q" placeholder="꽃 이름 검색 (예: 모란, 아네모네)">
+      <input type="search" id="qm" placeholder="길드원 이름 검색 (그 사람이 가진 꽃 전부)" autocomplete="off">
       <select id="char"></select>
       <select id="sort">
         <option value="order">도감 순서</option>
@@ -364,7 +365,7 @@ function rebuildFlowers(){
   PTS=[...new Set(FLOWERS.map(f=>f.pt))].sort((a,b)=>b-a);
 }
 function hexOf(n){ return [...new TextEncoder().encode(n)].map(b=>b.toString(16).padStart(2,"0")).join(""); }
-const state={q:"",pt:"all",char:"",sort:"order"};
+const state={q:"",qm:"",pt:"all",char:"",sort:"order"};
 const expanded=new Set();
 let PTS=[...new Set(FLOWERS.map(f=>f.pt))].sort((a,b)=>b-a);
 
@@ -400,6 +401,7 @@ $("#ptRow").addEventListener("click",e=>{
   render();
 });
 $("#q").addEventListener("input",e=>{state.q=e.target.value.trim();render();});
+$("#qm").addEventListener("input",e=>{state.qm=e.target.value.replace(/\s/g,"");render();});
 $("#char").addEventListener("change",e=>{state.char=e.target.value;render();});
 $("#sort").addEventListener("change",e=>{state.sort=e.target.value;render();});
 
@@ -432,6 +434,8 @@ $("#grid").addEventListener("click",e=>{
   if(e.target.closest("[data-hold]")){ e.stopPropagation(); return; } // 등록된 버튼은 짧게 눌러도 아무 일 없음 (꾹 눌러야 취소)
   const cl=e.target.closest("[data-claim]");
   if(cl){ e.stopPropagation(); if(Date.now()-lastHold<800) return; toggleClaim(+cl.dataset.claim); return; }
+  const less=e.target.closest("[data-less]");
+  if(less){ e.stopPropagation(); expanded.delete(+less.dataset.less); render(); return; }
   const more=e.target.closest("[data-more]");
   if(more){ e.stopPropagation(); expanded.add(+more.dataset.more); render(); return; }
 });
@@ -450,6 +454,7 @@ function render(){
   let list=FLOWERS.filter(f=>{
     if(state.pt!=="all" && !hasPt(f,+state.pt)) return false;
     if(state.char && !chars(f).includes(state.char)) return false;
+    if(state.qm && !chars(f).some(c=>c.replace(/\s/g,"").includes(state.qm))) return false;
     if(state.q && !f.name.replace(/\s/g,"").includes(state.q.replace(/\s/g,""))) return false;
     return true;
   });
@@ -471,7 +476,7 @@ function render(){
       <div class="top">${(f.pts||[f.pt]).map(p=>`<span class="pt p${p}">${p}점</span>`).join("")}</div>
       ${(f.img||IMGS[f.imgKey])?`<div class="pic"><img src="${(f.img||IMGS[f.imgKey])}" alt="${esc(f.name)}" loading="lazy"></div>`:""}
       <div class="name">${esc(f.name)}</div>
-      <div class="chips">${shown.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}${rest>0?`<span class="chip more" data-more="${f.id}">+${rest}</span>`:""}${all.length?"":`<span class="chip">등록된 길드원 없음</span>`}</div>
+      <div class="chips">${shown.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}${rest>0?`<span class="chip more" data-more="${f.id}">+${rest}</span>`:(open&&all.length>LIM?`<span class="chip more" data-less="${f.id}">접기</span>`:"")}${all.length?"":`<span class="chip">등록된 길드원 없음</span>`}</div>
       ${(inBase||inDb)?`<button class="claim queued" data-hold="${f.id}" title="1초 이상 꾹 누르면 취소돼요">✓ 등록돼 있어요</button>`:`<button class="claim" data-claim="${f.id}">나도 있어요 +</button>`}
     </div>`;
   }).join(""):`<div class="empty">조건에 맞는 꽃이 없어요 🥀</div>`;
