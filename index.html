@@ -677,6 +677,21 @@ async function addWebtoon(title,files,series){
   await dbUpsert("webtoons/"+id,{title,order:Date.now(),count:pages.length,cover,series});
   say(""); await wtLoadDb(); toast("「"+wtSerName(series)+"」에 등록했어요! (책 버튼 → 웹툰 선택)"); buildTab();
 }
+async function wtSetOv(key,o){
+  const t=(o.title||"").trim(), del=!!o.del;
+  if(!t&&!del) await dbDel("webtoons/o-"+key); else await dbUpsert("webtoons/o-"+key,{kind:"override",title:t,del});
+  await wtLoadDb();
+}
+async function wtRename(key,val){
+  val=(val||"").trim(); if(!val) throw uerr("제목을 입력해 주세요.");
+  if(key[0]==="u"){
+    const e=WT_DB.find(x=>x.id===key.slice(2)); if(!e) throw uerr("웹툰을 찾지 못했어요.");
+    await dbUpsert("webtoons/"+e.id,{title:val,order:e.order,count:e.count,cover:e.cover,series:e.series}); await wtLoadDb();
+  }else{
+    const b=WT_BASE.concat(WT_NY).find(x=>x.bk===key); if(!b) throw uerr("웹툰을 찾지 못했어요.");
+    const o=WT_OV.get(key)||{}; await wtSetOv(key,{title:val===b.t0?"":val,del:!!o.del});
+  }
+}
 async function delWebtoon(id){
   await sbFetch("docs?path=like."+encodeURIComponent("wtpages/"+id+"-*"),{method:"DELETE",headers:{Prefer:"return=minimal"}});
   await dbDel("webtoons/"+id); await wtLoadDb();
@@ -836,7 +851,14 @@ function renderList(){
     el.innerHTML=gs.length?gs.map(g=>`<div class="item" style="cursor:default;display:block"><b>${esc(g[0].name)}</b> <small>${g.length}개</small>`+g.map(f=>`<div class="row" style="margin-top:6px;align-items:center"><span style="flex:1;font-size:13px">${(f.pts||[f.pt]).join("·")}점 · ${(f.img||IMGS[f.imgKey])?"사진 있음":"사진 없음"} · 길드원 ${chars(f).length}명${f.base?"":" · 🆕"}</span><button class="pill" data-dupkeep="${f.id}">이것만 남기기</button></div>`).join("")+`</div>`).join(""):`<div class="hint" style="padding:10px">이름이 같은 꽃이 없어요 🎉</div>`;
   }else if(adTab==="wt"){
     const sl=$("#wSerList"); if(sl) sl.innerHTML=WT_SER.length?WT_SER.map(v=>`<div class="item" style="cursor:default"><span>${esc(v.title)}</span><small>${WT_DB.filter(e=>e.series===v.k).length}화</small><button class="pill" data-sdel="${esc(v.k)}">삭제</button></div>`).join(""):`<div class="hint" style="padding:10px">아직 만든 웹툰이 없어요. (미스터리·새해 특별편은 기본으로 있어요)</div>`;
-    el.innerHTML=WT_DB.length?WT_DB.map(e=>`<div class="item" style="cursor:default"><span>${esc(e.title)}</span><small>${esc(wtSerName(e.series))} · ${e.count}컷</small><button class="pill" data-wdel="${esc(e.id)}">삭제</button></div>`).join(""):`<div class="hint" style="padding:10px">아직 올린 웹툰이 없어요.</div>`;
+    const editRow=(key,t)=>`<div class="item"><input data-edit value="${esc(t)}" maxlength="40"><button class="pill on" data-wsave="${esc(key)}">저장</button><button class="pill" data-cancel>취소</button></div>`;
+    const baseRows=WT_BASE.map(e=>({e,s:"m"})).concat(WT_NY.map(e=>({e,s:"ny"}))).filter(x=>!x.e.vote).map(({e,s})=>
+      adEdit==="w:"+e.bk?editRow(e.bk,e.title)
+      :e.hide?`<div class="item" style="cursor:default;opacity:.6"><span>${esc(e.title)} <small>(삭제됨)</small></span><small>${esc(wtSerName(s))}</small><button class="pill" data-wrest="${e.bk}">복원</button></div>`
+      :`<div class="item" style="cursor:default"><span>${esc(e.title)}</span><small>${esc(wtSerName(s))} · 기본</small><button class="pill" data-wren="${e.bk}">수정</button><button class="pill" data-wbdel="${e.bk}">삭제</button></div>`).join("");
+    const upRows=WT_DB.map(e=>adEdit==="w:u:"+e.id?editRow("u:"+e.id,e.title)
+      :`<div class="item" style="cursor:default"><span>${esc(e.title)}</span><small>${esc(wtSerName(e.series))} · ${e.count}컷</small><button class="pill" data-wren="u:${esc(e.id)}">수정</button><button class="pill" data-wdel="${esc(e.id)}">삭제</button></div>`).join("");
+    el.innerHTML=`<div class="hint" style="padding:6px 10px">기본으로 올려둔 웹툰</div>`+(baseRows||`<div class="hint" style="padding:10px">없어요.</div>`)+`<div class="hint" style="padding:6px 10px">관리자가 올린 웹툰</div>`+(upRows||`<div class="hint" style="padding:10px">아직 올린 웹툰이 없어요.</div>`);
   }else if(adTab==="fl"){
     const q=($("#fQ").value||"").trim().replace(/\s/g,"");
     const fs=FLOWERS.filter(f=>(!q||f.name.replace(/\s/g,"").includes(q))&&(!adNoPhoto||!(f.img||IMGS[f.imgKey])));
@@ -908,6 +930,10 @@ adBody.addEventListener("click",e=>{
   else if(b.id==="wAdd") run(async()=>{ adSer=$("#wSer").value; await addWebtoon($("#wTitle").value,$("#wImgs").files,adSer); });
   else if(b.id==="wSerAdd") run(async()=>{ await addWebtoonSeries($("#wNewSer").value); });
   else if(d.sdel!==undefined) twoStep(b,"한 번 더 누르면 삭제",()=>run(async()=>{ await delWebtoonSeries(d.sdel); toast("웹툰을 삭제했어요."); buildTab(); }));
+  else if(d.wren!==undefined){ adEdit="w:"+d.wren; renderList(); const i=adBody.querySelector("[data-edit]"); if(i){ i.focus(); i.select(); } }
+  else if(d.wsave!==undefined) run(async()=>{ await wtRename(d.wsave,editVal()); adEdit=null; renderList(); toast("제목을 바꿨어요."); });
+  else if(d.wbdel!==undefined) twoStep(b,"한 번 더 누르면 삭제",()=>run(async()=>{ const o=WT_OV.get(d.wbdel)||{}; await wtSetOv(d.wbdel,{title:o.title,del:true}); toast("목록에서 삭제했어요. (필요하면 복원할 수 있어요)"); renderList(); }));
+  else if(d.wrest!==undefined) run(async()=>{ const o=WT_OV.get(d.wrest)||{}; await wtSetOv(d.wrest,{title:o.title,del:false}); toast("복원했어요."); renderList(); });
   else if(d.wdel!==undefined) twoStep(b,"한 번 더 누르면 삭제",()=>run(async()=>{ await delWebtoon(d.wdel); toast("웹툰을 삭제했어요."); renderList(); }));
   else if(b.id==="fAdd") run(async()=>{ await addFlower($("#fName").value,$("#fPt").value,adImg); toast("꽃을 등록했어요!"); buildTab(); });
 });
@@ -932,16 +958,21 @@ function wtBuildEpisodes(cfg,demo){
 const WT_TITLE=(window.WEBTOON&&window.WEBTOON.title)||"웹툰";
 const WT_BASE=wtBuildEpisodes(window.WEBTOON,/[?&]webtoondemo=1/.test(location.search));
 const WT_NYC=(window.WEBTOON&&window.WEBTOON.ny)||null, WT_NY=WT_NYC?wtBuildEpisodes({episodes:WT_NYC.episodes}):[];
+WT_BASE.forEach((e,i)=>{ e.bk="m-"+i; e.t0=e.title; e.hide=false; });
+WT_NY.forEach((e,i)=>{ e.bk="ny-"+i; e.t0=e.title; e.hide=false; });
+const WT_OV=new Map(); // 기본 웹툰 수정/삭제 기록 ("m-0" -> {title,del})
+function wtApplyOv(){ WT_BASE.concat(WT_NY).forEach(e=>{ const o=WT_OV.get(e.bk)||{}; e.title=o.title||e.t0; e.hide=!!o.del; }); }
 let WT_EPS=WT_BASE.slice(), WT_DB=[], WT_SER=[], wtDbLoaded=false;
-function wtMerge(){ WT_EPS=WT_BASE.filter(e=>!e.vote).concat(WT_DB.filter(e=>e.series==="m"),WT_BASE.filter(e=>e.vote)); }
-function wtSerEps(k){ return k==="ny"?WT_NY.concat(WT_DB.filter(e=>e.series==="ny")):WT_DB.filter(e=>e.series===k); }
+function wtMerge(){ wtApplyOv(); WT_EPS=WT_BASE.filter(e=>!e.vote&&!e.hide).concat(WT_DB.filter(e=>e.series==="m"),WT_BASE.filter(e=>e.vote)); }
+function wtSerEps(k){ return k==="ny"?WT_NY.filter(e=>!e.hide).concat(WT_DB.filter(e=>e.series==="ny")):WT_DB.filter(e=>e.series===k); }
 /* 관리자가 올린 웹툰은 Supabase docs 테이블( webtoons/<id> = 제목·표지, wtpages/<id>-<번호> = 컷 이미지 )에 저장돼요 */
 async function wtLoadDb(){
   try{
     const rows=await sbFetch("docs?select=path,data&path=like."+encodeURIComponent("webtoons/*")+"&order=path");
-    const eps=[], sers=[];
+    const eps=[], sers=[]; WT_OV.clear();
     (rows||[]).forEach(r=>{ const d=r.data||{}, id=r.path.slice(9);
-      if(/^s-/.test(id)) sers.push({k:id,title:d.title||"웹툰",order:d.order||0});
+      if(/^o-/.test(id)) WT_OV.set(id.slice(2),d);
+      else if(/^s-/.test(id)) sers.push({k:id,title:d.title||"웹툰",order:d.order||0});
       else eps.push({id,title:d.title||"웹툰",order:d.order||0,count:d.count||0,cover:d.cover||"",series:d.series||"m",pages:null,lazy:true,vote:false}); });
     WT_DB=eps.sort((a,b)=>a.order-b.order); WT_SER=sers.sort((a,b)=>a.order-b.order);
     wtDbLoaded=true; wtMerge();
@@ -1172,9 +1203,9 @@ document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&vt.active&&vt.scree
 function wtThumb(c){ return c?'<img class="wt-thumb" loading="lazy" alt="" src="'+esc(c)+'">':'<div class="wt-thumb"></div>'; }
 function wtShowPick(){
   $("#wtTitle").textContent="웹툰"; $("#wtBack").hidden=true; $("#wtProg").style.width="0";
-  const m=WT_BASE.find(e=>e.cover&&!e.vote);
+  const m=WT_BASE.find(e=>e.cover&&!e.vote&&!e.hide);
   const cards=[{s:"m",title:WT_TITLE,sub:"1~5화 · 범인 투표",cover:m?m.cover:""}];
-  if(WT_NY.length) cards.push({s:"ny",title:WT_NYC.title,sub:wtSerEps("ny").length>WT_NY.length?"0화 외 "+(wtSerEps("ny").length-WT_NY.length)+"편 더":(WT_NYC.sub||""),cover:WT_NYC.cover||""});
+  if(WT_NY.length) cards.push({s:"ny",title:WT_NYC.title,sub:(WT_DB.some(e=>e.series==="ny")||WT_NY.some(e=>e.hide))?(wtSerEps("ny").length?wtSerEps("ny").length+"화":"아직 올라온 화가 없어요"):(WT_NYC.sub||""),cover:WT_NYC.cover||""});
   WT_SER.forEach(v=>{ const L=wtSerEps(v.k); cards.push({s:v.k,title:v.title,sub:L.length?L.length+"화":"아직 올라온 화가 없어요",cover:(L.find(e=>e.cover)||{}).cover||""}); });
   $("#wtBody").innerHTML='<div class="wt-list"><h2>읽을 웹툰을 골라 주세요</h2>'+cards.map(c=>'<div class="wt-ep" data-s="'+esc(c.s)+'">'+wtThumb(c.cover)+'<div><b>'+esc(c.title)+'</b><small>'+esc(c.sub)+'</small></div></div>').join("")+'</div>';
   $("#wt").scrollTop=0;
